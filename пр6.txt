@@ -1,0 +1,285 @@
+# Ячейка кода (для Задания 1)
+
+# --- Структуры данных ---
+menu = {}  # Словарь для хранения меню: {"название_блюда": {"цена": ..., "категория": ..., "время_приготовления": ...}}
+orders = [] # Список для хранения заказов: [{"стол": ..., "блюда": [...], "статус": ...}]
+
+# --- Функции ---
+
+def add_dish_to_menu(name, price, category, cooking_time):
+    """
+    Добавляет блюдо в меню кафе.
+    """
+    if name in menu:
+        print(f"Блюдо '{name}' уже есть в меню. Обновление информации.")
+    menu[name] = {"price": price, "category": category, "cooking_time": cooking_time}
+    print(f"Блюдо '{name}' добавлено в меню.")
+
+def create_order(table_number, dish_names, status="принят"):
+    """
+    Создает новый заказ.
+    dish_names - список названий блюд.
+    """
+    order_dishes = []
+    total_cost = 0
+    valid_order = True
+
+    for dish_name in dish_names:
+        if dish_name in menu:
+            dish_info = menu[dish_name]
+            order_dishes.append({
+                "name": dish_name,
+                "price": dish_info["price"],
+                "category": dish_info["category"],
+                "cooking_time": dish_info["cooking_time"]
+            })
+            total_cost += dish_info["price"]
+        else:
+            print(f"Предупреждение: Блюдо '{dish_name}' отсутствует в меню и не будет добавлено в заказ.")
+            valid_order = False # Можно решить, считать ли заказ невалидным или просто пропустить отсутствующее блюдо
+
+    if not order_dishes:
+        print("Ошибка: В заказе нет ни одного допустимого блюда.")
+        return None
+
+    new_order = {
+        "table_number": table_number,
+        "dishes": order_dishes,
+        "status": status,
+        "total_cost": total_cost
+    }
+    orders.append(new_order)
+    print(f"Заказ для стола №{table_number} создан. Стоимость: {total_cost} руб.")
+    return new_order
+
+def calculate_order_cost(order_id):
+    """
+    Рассчитывает и возвращает стоимость определенного заказа.
+    (Фактически, стоимость уже хранится в заказе при его создании,
+      эта функция скорее для демонстрации, если бы мы не хранили ее напрямую.)
+    """
+    if 0 <= order_id < len(orders):
+        return orders[order_id]["total_cost"]
+    else:
+        print("Ошибка: Заказ с таким ID не найден.")
+        return None
+
+def find_most_popular_dishes(num_popular=3):
+    """
+    Ищет самые популярные блюда по количеству заказов.
+    Возвращает список кортежей: (название_блюда, количество_заказов)
+    """
+    dish_counts = {}
+    for order in orders:
+        for dish_info in order["dishes"]:
+            dish_name = dish_info["name"]
+            # Используем set, чтобы посчитать каждое блюдо в заказе только один раз,
+            # если оно было добавлено несколько раз в один и тот же заказ.
+            # Если нужно считать каждое попадание, тогда без set.
+            # Для простоты, посчитаем каждое попадание в список блюд заказа.
+            dish_counts[dish_name] = dish_counts.get(dish_name, 0) + 1
+
+    # Сортируем по убыванию количества
+    sorted_dishes = sorted(dish_counts.items(), key=lambda item: item[1], reverse=True)
+    return sorted_dishes[:num_popular]
+
+def get_revenue_by_category():
+    """
+    Рассчитывает общую выручку по каждой категории блюд.
+    Возвращает словарь: {"категория": выручка}
+    """
+    revenue_by_category = {}
+    for order in orders:
+        for dish_info in order["dishes"]:
+            category = dish_info["category"]
+            price = dish_info["price"]
+            revenue_by_category[category] = revenue_by_category.get(category, 0) + price
+    return revenue_by_category
+
+# --- Демонстрация работы ---
+
+# 1. Добавление блюд в меню
+add_dish_to_menu("Борщ", 350, "Супы", 30)
+add_dish_to_menu("Салат Цезарь", 420, "Салаты", 15)
+add_dish_to_menu("Стейк Рибай", 1200, "Горячие блюда", 40)
+add_dish_to_menu("Тирамису", 300, "Десерты", 20)
+add_dish_to_menu("Чай", 100, "Напитки", 5)
+add_dish_to_menu("Кофе", 120, "Напитки", 5)
+
+print("\n--- Текущее меню ---")
+for name, info in menu.items():
+    print(f"- {name}: {info['price']} руб. (Категория: {info['category']}, Время: {info['cooking_time']} мин)")
+
+# 2. Создание заказов
+print("\n--- Создание заказов ---")
+order1 = create_order(1, ["Борщ", "Салат Цезарь", "Чай"])
+order2 = create_order(2, ["Стейк Рибай", "Тирамису", "Кофе", "Чай"])
+order3 = create_order(1, ["Борщ", "Кофе"]) # Повторный заказ на стол 1
+order4 = create_order(3, ["Несуществующее блюдо", "Салат Цезарь"]) # Заказ с отсутствующим блюдом
+
+# 3. Расчет стоимости заказа (для примера, хотя она уже есть в объекте заказа)
+print("\n--- Расчет стоимости ---")
+if order1:
+    print(f"Стоимость заказа №1: {order1['total_cost']} руб.")
+if order3:
+    print(f"Стоимость заказа №3: {order3['total_cost']} руб.")
+
+# 4. Поиск самых популярных блюд
+print("\n--- Статистика ---")
+popular_dishes = find_most_popular_dishes(2)
+print("Самые популярные блюда (топ 2):")
+for dish, count in popular_dishes:
+    print(f"- {dish}: {count} раз(а)")
+
+# 5. Статистика по выручке по категориям
+revenue_data = get_revenue_by_category()
+print("Выручка по категориям:")
+for category, revenue in revenue_data.items():
+    print(f"- {category}: {revenue} руб.")
+
+
+
+
+
+
+# Ячейка кода (для Задания 2)
+
+# --- Структуры данных ---
+# Словарь для хранения студентов: {student_id: {"name": ..., "group": ..., "contacts": ...}}
+students_db = {}
+# Список для хранения оценок: [{"student_id": ..., "subject": ..., "grade": ..., "date": ...}]
+grades_db = []
+
+# --- Функции ---
+
+def add_student(student_id, name, group, contacts):
+    """
+    Добавляет студента в базу данных.
+    """
+    if student_id in students_db:
+        print(f"Студент с ID {student_id} уже существует. Обновление информации.")
+    students_db[student_id] = {"name": name, "group": group, "contacts": contacts}
+    print(f"Студент '{name}' (ID: {student_id}) добавлен.")
+
+def add_grade(student_id, subject, grade, date):
+    """
+    Добавляет оценку студенту.
+    """
+    if student_id not in students_db:
+        print(f"Ошибка: Студент с ID {student_id} не найден. Оценка не добавлена.")
+        return
+
+    # Проверка, что оценка является числом (целым или дробным)
+    try:
+        grade_value = float(grade)
+    except ValueError:
+        print(f"Ошибка: Недопустимая оценка '{grade}'. Оценка должна быть числом.")
+        return
+
+    grades_db.append({
+        "student_id": student_id,
+        "subject": subject,
+        "grade": grade_value, # Сохраняем как float для удобства расчетов
+        "date": date
+    })
+    print(f"Оценка {grade_value} по предмету '{subject}' добавлена для студента ID {student_id}.")
+
+def calculate_student_average_grade(student_id):
+    """
+    Рассчитывает средний балл студента.
+    Возвращает средний балл или None, если оценок нет.
+    """
+    student_grades = [g["grade"] for g in grades_db if g["student_id"] == student_id]
+
+    if not student_grades:
+        return None # Или 0.0, в зависимости от логики
+
+    return sum(student_grades) / len(student_grades)
+
+def find_students_below_grade(threshold):
+    """
+    Находит студентов, у которых есть хотя бы одна оценка ниже заданного порога.
+    Возвращает список словарей: {"student_info": ..., "low_grades": [...]}
+    """
+    students_with_low_grades = {}
+
+    # Сначала проходим по всем оценкам
+    for grade_entry in grades_db:
+        student_id = grade_entry["student_id"]
+        if grade_entry["grade"] < threshold:
+            if student_id not in students_with_low_grades:
+                students_with_low_grades[student_id] = {
+                    "student_info": students_db.get(student_id, {"name": "Неизвестен"}), # Получаем информацию о студенте
+                    "low_grades": []
+                }
+            students_with_low_grades[student_id]["low_grades"].append({
+                "subject": grade_entry["subject"],
+                "grade": grade_entry["grade"],
+                "date": grade_entry["date"]
+            })
+
+    # Преобразуем словарь обратно в список для более удобного вывода, если нужно
+    return list(students_with_low_grades.values())
+
+
+def get_student_ranking():
+    """
+    Возвращает рейтинг студентов по среднему баллу (от высокого к низкому).
+    Возвращает список кортежей: (student_name, average_grade)
+    """
+    student_averages = {}
+    for student_id, info in students_db.items():
+        avg_grade = calculate_student_average_grade(student_id)
+        if avg_grade is not None:
+            student_averages[info["name"]] = avg_grade
+        else:
+            student_averages[info["name"]] = 0.0 # Студенты без оценок - нижний балл
+
+    # Сортируем по убыванию среднего балла
+    sorted_ranking = sorted(student_averages.items(), key=lambda item: item[1], reverse=True)
+    return sorted_ranking
+
+# --- Демонстрация программы ---
+
+print("--- Добавление студентов ---")
+add_student(101, "Иван Петров", "Группа А", {"email": "ivan.p@example.com", "phone": "123-456-789"})
+add_student(102, "Мария Сидорова", "Группа Б", {"email": "maria.s@example.com"})
+add_student(103, "Петр Иванов", "Группа А", {"phone": "987-654-321"})
+add_student(104, "Анна Кузнецова", "Группа В", {}) # Студентка без контактов
+
+print("\n--- Добавление оценок ---")
+add_grade(101, "Математика", 5, "2023-09-15")
+add_grade(101, "Физика", 4, "2023-09-16")
+add_grade(101, "Программирование", 5, "2023-09-17")
+add_grade(102, "Математика", 4, "2023-09-15")
+add_grade(102, "История", 3, "2023-09-16")
+add_grade(103, "Программирование", 5, "2023-09-17")
+add_grade(104, "Математика", 3, "2023-09-15")
+add_grade(104, "Химия", 2, "2023-09-16") # Оценка ниже порога
+add_grade(101, "Математика", "плохо", "2023-09-18") # Попытка добавить некорректную оценку
+add_grade(999, "Физика", 4, "2023-09-19") # Попытка добавить оценку несуществующему студенту
+
+print("\n--- Расчет средних баллов ---")
+for student_id in students_db:
+    avg = calculate_student_average_grade(student_id)
+    if avg is not None:
+        print(f"Средний балл студента {students_db[student_id]['name']} (ID: {student_id}): {avg:.2f}")
+    else:
+        print(f"Студент {students_db[student_id]['name']} (ID: {student_id}) пока не имеет оценок.")
+
+print("\n--- Поиск студентов с оценкой ниже 3.0 ---")
+low_performers = find_students_below_grade(3.0)
+if low_performers:
+    for student_data in low_performers:
+        student_info = student_data["student_info"]
+        print(f"Студент: {student_info['name']} (ID: {student_id}), Группа: {student_info.get('group', 'N/A')}")
+        print("  Низкие оценки:")
+        for grade_info in student_data["low_grades"]:
+            print(f"    - {grade_info['subject']} ({grade_info['date']}): {grade_info['grade']}")
+else:
+    print("Нет студентов с оценкой ниже 3.0.")
+
+print("\n--- Рейтинг студентов по среднему баллу ---")
+ranking = get_student_ranking()
+for i, (name, avg_grade) in enumerate(ranking):
+    print(f"{i+1}. {name}: {avg_grade:.2f}")
